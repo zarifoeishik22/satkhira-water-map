@@ -39,6 +39,16 @@
         <p class="caption" id="cap"></p>
         <button id="check" type="button" class="btn" aria-pressed="false" style="margin-top:10px">Siting Check</button>
       </section>
+      <section id="areasec">
+        <h2>Area data</h2>
+        <p class="hint">Household survey figures in 500 m hexagons. Tap a hexagon for its figures, or a union name for its wards.</p>
+        <label class="field"><span>Shade by</span>
+          <select id="area"></select>
+        </label>
+        <div id="alegend" class="alegend" aria-live="polite"></div>
+        <label class="check"><input type="checkbox" id="unions"> <span>Show union boundaries</span></label>
+        <p class="caption" id="acap"></p>
+      </section>
       <section>
         <h2>Technology</h2>
         <div id="techs" class="list"></div>
@@ -78,6 +88,7 @@
 <script src="vendor/leaflet/leaflet.js"></script>
 <script src="config.js"></script>
 <script src="data.js"></script>
+<script src="areas.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

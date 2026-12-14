@@ -9,6 +9,7 @@ Static website. No server, no database, no account needed to run it.
 | `config.js` | Titles, survey dates, correction contact, default radii, basemaps. Edit this, not the code |
 | `data.js` | The map's data (sanitised). Regenerate for every update |
 | `data.geojson` | Same data for ArcGIS Pro / QGIS |
+| `areas.js` | Area data: PWVA household survey aggregated to 500 m hexagons, unions and wards. No household-level data |
 | `vendor/leaflet/` | Map library, stored locally so nothing depends on a CDN |
 | `tools/build_data.py` | Builds `data.js` and `data.geojson` from a KoBo export |
 | `tools/org_names.csv` | Short names for funders and implementers (Bangla and English spellings). Edit this to fix or hide a name |
@@ -43,3 +44,12 @@ The script skips rows whose technology it cannot map and prints them.
 - Basemaps: OpenStreetMap standard tiles suit low traffic (see their tile usage policy). The satellite option uses Esri World Imagery: check Esri's terms for your use. If traffic grows, switch to a provider with a key by editing `basemaps` in `config.js`.
 - Distances are straight-line and the counts show what was surveyed, not demand or population. Keep the neutral wording.
 - `contact` in `config.js` is empty, so the correction line is hidden. Add an address before launch.
+
+## Area data (PWVA)
+Source: PWVA household survey of Assasuni (GO4IMPact, WaterAid Bangladesh with Union Parishads), 76,888 households. Only aggregates are published.
+- Identifiers (names, father's or husband's names, phone numbers, household codes), religion, ethnicity and income were removed before any processing. The raw file must never be committed.
+- Locations: 64,973 households kept as recorded; 11,217 moved to the median of reliable households in their village (10,180) or ward (1,037), because they sat in stacks of more than 10 at one coordinate or more than 150 m outside their own union; 698 dropped (693 more than 2 km outside the upazila, 5 without a union or ward).
+- Hexagons are 500 m across (flat to flat). Hexagons with fewer than 10 households are hidden (327 hexagons, 1,245 households). Published: 795 hexagons, 76,190 households, 301,672 people.
+- "Water on premises and available" is the PWVA ladder's top rung: an improved source on premises and available when needed. Water quality was not tested, so it is weaker than the JMP "safely managed" definition.
+- Union boundaries were traced from the LGED Upazila Map, Assasuni (GeoPDF, Lambert Conformal Conic on the Everest Bangladesh datum) and shifted to WGS 84 (Gulshan 303 parameters, a 287 m move). 92.7% of households fall inside the union their record names. The LGED map is marked for LGED's internal use.
+- Ward boundaries are not available, so ward figures appear in each union's table, not as shapes.

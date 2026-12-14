@@ -44,6 +44,18 @@ input[type=checkbox],input[type=radio]{accent-color:var(--accent);margin:0;width
 .about .method{margin-top:12px}
 .about .method ul{margin:8px 0 0;padding-left:18px}
 .about .method li{margin:0 0 6px}
+.alegend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--muted);margin:2px 0 8px}
+.alegend .sw{display:inline-block;width:14px;height:12px;border-radius:2px;margin-right:5px;vertical-align:-2px;border:1px solid rgba(0,0,0,.12)}
+.alegend .lnote{flex-basis:100%}
+.apop .sub{margin:8px 0 3px;font-weight:600;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.apop .wtab{overflow-x:auto;margin-top:2px}
+.apop table{border-collapse:collapse;font-size:12px;width:100%;font-variant-numeric:tabular-nums}
+.apop th,.apop td{padding:3px 4px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+.apop .tkey{font-size:11px;color:var(--muted);margin-top:5px;line-height:1.35}
+.leaflet-popup-content .pop.apop{width:auto;min-width:240px}
+.apop th{font-weight:600;color:var(--muted);vertical-align:bottom;white-space:normal}
+.apop th:first-child,.apop td:first-child{text-align:left}
+.wgm-ulab span{display:inline-block;transform:translate(-50%,-50%);background:rgba(255,255,255,.88);border:1px solid #16262c;border-radius:10px;padding:1px 7px;font-size:11px;font-weight:600;color:#16262c;white-space:nowrap;cursor:pointer}
 .foot{display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:space-between;padding:10px 0 2px;font-size:12px;color:var(--muted)}
 .foot a{color:var(--accent)}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
