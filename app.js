@@ -213,7 +213,11 @@
   }
   function setR(v) { R = v; applyFocus(); }
   function setRange(v) { RANGE = v; updateCoverage(); }
-  var POPOPT = function (w) { return { maxWidth: w, maxHeight: Math.round(window.innerHeight * 0.72), autoPanPadding: [20, 70] }; };
+  var POPOPT = function (w) { return { maxWidth: w, maxHeight: Math.round(window.innerHeight * 0.72), autoPanPaddingTopLeft: [20, 70], autoPanPaddingBottomRight: [window.innerWidth > 760 ? 262 : 20, 20] }; };
+
+  /* on phones the floating key would sit on top of an open popup, so hide it while a popup is open */
+  map.on("popupopen", function () { document.body.classList.add("popup-open"); });
+  map.on("popupclose", function () { document.body.classList.remove("popup-open"); });
 
   function buildMarkers() {
     markers.clearLayers(); byId = {};
@@ -281,44 +285,57 @@
 
   /* ---------- area data: PWVA household survey, aggregated (no household points are published) ---------- */
   var AREAS = window.WGM_AREAS || null;
+  /* Colour rule: red/orange = more of a problem (darker = more). Blue = neutral composition or population. */
+  var RED = ["#fed976", "#fd8d3c", "#f03b20", "#bd0026", "#67001f"], BLUE = ["#deebf7", "#9ecae1", "#6baed6", "#3182bd", "#08519c"];
+  var CUT_PCT = [0, 10, 25, 50, 75], CUT_VM = [1, 5, 15, 40, 100], CUT_VH = [1, 2, 5, 10, 25], CUT_POP = [1, 100, 300, 700, 1500];
+  var share = function (a, b) { return b ? 100 * a / b : null; };
+  var inv = function (v) { return v == null ? null : Math.max(0, 100 - v); };
+  var pct = function (v) { return v == null ? NA : (Math.round(v * 10) / 10) + "%"; };
+  function P(k, label, f, note) { return { k: k, label: label, kind: "pct", cut: CUT_PCT, ramp: RED, f: f, note: note }; }
+  function S(k, label, key) { return { k: k, label: label, kind: "pct", cut: CUT_PCT, ramp: BLUE, f: function (p) { return p[key]; }, note: "Share of households using this as their main drinking-water source. Blue is a neutral scale." }; }
   var AREA_OPTS = [
-    ["off", "Off"],
-    ["pop", "Population"],
-    ["w_sm", "Water on premises and available (%)"],
-    ["w_low", "Water limited, unimproved or surface (%)"],
-    ["crisis_y", "Water shortage last year (%)"],
-    ["dis_ok", "Source usable during disasters (%)"],
-    ["s_ro", "Main source: RO plant (%)"],
-    ["s_rain", "Main source: rainwater (%)"],
-    ["s_tw", "Main source: protected tube well (%)"],
-    ["s_piped", "Main source: piped supply (%)"],
-    ["s_pond", "Main source: pond or river (%)"],
-    ["san_basic_plus", "Sanitation basic or better (%)"],
-    ["san_open", "Open defecation (%)"],
-    ["vhigh", "High vulnerability households (%)"]
+    { k: "off", g: "", label: "Off (facilities only)" },
+    { k: "vm", g: "Vulnerability", label: "Vulnerable households (number)", kind: "n", cut: CUT_VM, ramp: RED, f: function (p) { return p.vm; },
+      note: "Households with moderate, high or very high vulnerability (PWVA).",
+      tot: function (t) { return num(t.vm) + " of " + num(t.hh) + " households (" + pct(share(t.vm, t.hh)) + ")"; } },
+    P("vm_pct", "Vulnerable households (% of households)", function (p) { return share(p.vm, p.hh); }, "Households with moderate, high or very high vulnerability (PWVA)."),
+    { k: "vh", label: "High or very high vulnerability (number)", kind: "n", cut: CUT_VH, ramp: RED, f: function (p) { return p.vh; },
+      note: "Households with high or very high vulnerability (PWVA).", tot: function (t) { return num(t.vh) + " of " + num(t.hh) + " households (" + pct(share(t.vh, t.hh)) + ")"; } },
+    P("w_off", "Water not on premises or not always available (%)", function (p) { return inv(p.w_sm); }, "PWVA water ladder: everything except on premises and available. Water quality was not tested."),
+    P("w_low", "Limited, unimproved or surface water (%)", function (p) { return p.w_limited == null ? null : p.w_limited + p.w_unimp + p.w_surface; }, "PWVA water ladder: the three lowest steps."),
+    P("crisis_y", "Water shortage last year (%)", function (p) { return p.crisis_y; }, "Households reporting a water shortage in the last year."),
+    P("dis_bad", "Water source not usable in disasters (%)", function (p) { return inv(p.dis_ok); }, "Households whose main source cannot be used during a disaster."),
+    P("san_bad", "Without basic sanitation (%)", function (p) { return inv(p.san_basic_plus); }, "PWVA sanitation ladder: everything below basic."),
+    P("san_open", "Open defecation (%)", function (p) { return p.san_open; }, "Households that practise open defecation."),
+    { k: "pop", g: "People", label: "People (number)", kind: "n", cut: CUT_POP, ramp: BLUE, f: function (p) { return p.pop; }, note: "People in surveyed households. Blue is a neutral scale.",
+      tot: function (t) { return num(t.pop) + " people in " + num(t.hh) + " households"; } },
+    S("s_ro", "Main source: RO plant (%)", "s_ro"), S("s_rain", "Main source: rainwater (%)", "s_rain"), S("s_tw", "Main source: protected tube well (%)", "s_tw"),
+    S("s_piped", "Main source: piped supply (%)", "s_piped"), S("s_pond", "Main source: pond or river (%)", "s_pond")
   ];
-  var RAMP = ["#f2f0f7", "#cbc9e2", "#9e9ac8", "#756bb1", "#54278f"];
+  var GROUPS = { w_off: "Water", s_ro: "Main drinking-water source", san_bad: "Sanitation" };
+  var OPT = {}; AREA_OPTS.forEach(function (o) { OPT[o.k] = o; });
   var SRC = [["s_ro", "RO plant"], ["s_rain", "Rainwater"], ["s_tw", "Protected tube well"], ["s_tw_unprot", "Unprotected tube well"], ["s_piped", "Piped supply"],
              ["s_psf", "Pond sand filter"], ["s_airp", "AIRP"], ["s_pond", "Pond or river"], ["s_other", "Other"]];
-  var curArea = "off", breaks = [], hexLayer = null, unionLayer = null, unionLabels = L.layerGroup();
-  function aval(p, k) {
-    if (k === "w_low") return p.w_limited == null ? null : Math.round((p.w_limited + p.w_unimp + p.w_surface) * 10) / 10;
-    return p[k] == null ? null : p[k];
+  var curOpt = OPT.off, hexLayer = null, unionLayer = null, unionLabels = L.layerGroup(), ulab = [];
+  function cls(o, x) {
+    if (x == null || x <= 0) return -1;
+    var i = 0; for (var j = 0; j < o.cut.length; j++) if (x >= o.cut[j]) i = j;
+    return i;
   }
-  var pct = function (v) { return v == null ? NA : (Math.round(v * 10) / 10) + "%"; };
-  function quintiles(k) {
-    var v = AREAS.hex.features.map(function (f) { return aval(f.properties, k); }).filter(function (x) { return x != null; }).sort(function (a, b) { return a - b; });
-    var step = k === "pop" ? 50 : 1, out = [];
-    [0.2, 0.4, 0.6, 0.8].forEach(function (q) {
-      var b = Math.round(v[Math.floor(q * (v.length - 1))] / step) * step;
-      if (!out.length || b > out[out.length - 1]) out.push(b);
-    });
-    return { b: out, min: v[0], max: v[v.length - 1] };
+  function classLabels(o) {
+    var c = o.cut, out = [];
+    for (var i = 0; i < c.length; i++) {
+      var lo = c[i], hi = c[i + 1];
+      if (o.kind === "pct") out.push(i === 0 ? "Under " + hi + "%" : i === c.length - 1 ? lo + "% or more" : lo + "–" + (hi - 1) + "%");
+      else out.push(i === c.length - 1 ? num(lo) + " or more" : (hi - 1 === lo ? num(lo) : num(lo) + "–" + num(hi - 1)));
+    }
+    return out;
   }
-  function cls(x) { var i = 0; while (i < breaks.length && x > breaks[i]) i++; return i; }
+  function fmtVal(o, x) { return x == null ? NA : o.kind === "pct" ? Math.round(x) + "%" : num(Math.round(x)); }
   function hexStyle(f) {
-    var x = aval(f.properties, curArea);
-    return { pane: "area", weight: 0.4, color: "#ffffff", opacity: 0.8, fillOpacity: x == null ? 0 : 0.62, fillColor: x == null ? "#000" : RAMP[cls(x) + (5 - breaks.length - 1)] };
+    var o = curOpt, x = o.f ? o.f(f.properties) : null, i = cls(o, x);
+    if (i < 0) return { pane: "area", weight: 0.5, color: "#6b7b81", opacity: 0.3, fillOpacity: 0, fillColor: "#000" };
+    return { pane: "area", weight: 0.6, color: "#ffffff", opacity: 0.7, fillOpacity: 0.78, fillColor: o.ramp[i] };
   }
   function ladderHTML(p) {
     if (p.w_sm == null) return "";
@@ -331,67 +348,88 @@
   }
   function restHTML(p) {
     return "<div class='sub'>Other figures</div><dl>" + row("Water shortage last year", pct(p.crisis_y)) + row("Source usable in disasters", pct(p.dis_ok)) +
-      row("Stores water at home", pct(p.store_y)) + row("Sanitation basic or better", pct(p.san_basic_plus)) + row("Open defecation", pct(p.san_open)) +
-      row("High vulnerability", pct(p.vhigh)) + "</dl>";
+      row("Stores water at home", pct(p.store_y)) + row("Sanitation basic or better", pct(p.san_basic_plus)) + row("Open defecation", pct(p.san_open)) + "</dl>";
+  }
+  function vulnRows(p) {
+    return row("Vulnerable households", "<b>" + num(p.vm) + "</b> (" + pct(share(p.vm, p.hh)) + ")") + row("High or very high", num(p.vh) + " (" + pct(share(p.vh, p.hh)) + ")");
   }
   function hexHTML(p) {
-    return '<div class="pop apop"><h3>Area about 500 m across</h3><dl>' + row("Households", num(p.hh)) + row("People", num(p.pop)) + "</dl>" +
+    return '<div class="pop apop"><h3>Area about 500 m across</h3><dl>' + row("Households", num(p.hh)) + row("People", num(p.pop)) + vulnRows(p) + "</dl>" +
       ladderHTML(p) + sourcesHTML(p) + restHTML(p) + '<div class="id">Source: PWVA household survey</div></div>';
   }
   function unionHTML(p) {
     var wr = Object.keys(p.wards).sort(function (a, b) { return a - b; }).map(function (k) {
       var w = p.wards[k];
-      return "<tr><td>" + k + "</td><td>" + num(w.hh) + "</td><td>" + num(w.pop) + "</td><td>" + pct(w.w_sm) + "</td><td>" + pct(w.crisis_y) + "</td><td>" + pct(w.vhigh) + "</td></tr>";
+      return "<tr><td>" + k + "</td><td>" + num(w.hh) + "</td><td><b>" + num(w.vm) + "</b></td><td>" + pct(share(w.vm, w.hh)) + "</td><td>" + pct(inv(w.w_sm)) + "</td><td>" + pct(w.crisis_y) + "</td></tr>";
     }).join("");
-    return '<div class="pop apop"><h3>' + esc(p.name) + " union</h3><dl>" + row("Households", num(p.hh)) + row("People", num(p.pop)) +
-      row("Persons with disability", num(p.dis)) + row("Water on premises, available", pct(p.w_sm)) + row("Water shortage last year", pct(p.crisis_y)) +
-      row("High vulnerability", pct(p.vhigh)) + "</dl><div class='sub'>Wards</div>" +
-      '<div class="wtab"><table><thead><tr><th>Ward</th><th>House&shy;holds</th><th>People</th><th>On prem.</th><th>Short&shy;age</th><th>High vuln.</th></tr></thead><tbody>' + wr + "</tbody></table></div>" +
-      "<div class='tkey'>On prem.: water on premises and available. Shortage: water shortage last year. High vuln.: high vulnerability.</div>" +
+    return '<div class="pop apop"><h3>' + esc(p.name) + " union</h3><dl>" + row("Households", num(p.hh)) + row("People", num(p.pop)) + vulnRows(p) +
+      row("Persons with disability", num(p.dis)) + row("Water not on premises or not always available", pct(inv(p.w_sm))) + row("Water shortage last year", pct(p.crisis_y)) +
+      "</dl><div class='sub'>Wards</div>" +
+      '<div class="wtab"><table><thead><tr><th>Ward</th><th>House&shy;holds</th><th>Vulner&shy;able</th><th>Vuln. %</th><th>Not on prem.</th><th>Short&shy;age</th></tr></thead><tbody>' + wr + "</tbody></table></div>" +
+      "<div class='tkey'>Vulnerable: moderate, high or very high vulnerability. Not on prem.: water not on premises or not always available. Shortage: water shortage last year.</div>" +
       '<div class="id">Source: PWVA household survey</div></div>';
   }
   function areaClick(e, html, wide) {
     L.DomEvent.stopPropagation(e);
     if (checking) { placePin(e.latlng); return; }
     if (pin) clearPin();
-    L.popup(POPOPT(Math.min(wide ? 380 : 320, window.innerWidth - 48))).setLatLng(e.latlng).setContent(html).openOn(map);
+    L.popup(POPOPT(Math.min(wide ? 400 : 320, window.innerWidth - 72))).setLatLng(e.latlng).setContent(html).openOn(map);
   }
   function legendHTML() {
-    if (curArea === "off") return "";
-    var q = quintiles(curArea), b = breaks, lo = [q.min].concat(b), hi = b.concat([q.max]), off = 5 - b.length - 1;
-    var unit = curArea === "pop" ? "" : "%", fmt = function (x) { return curArea === "pop" ? num(Math.round(x)) : String(Math.round(x)); };
-    return lo.map(function (v, i) { return '<div><span class="sw" style="background:' + RAMP[i + off] + '"></span>' + fmt(v) + "–" + fmt(hi[i]) + unit + "</div>"; }).join("") +
-      (curArea === "pop" ? "<div class='lnote'>People per hexagon</div>" : "");
+    var o = curOpt; if (o.k === "off") return "";
+    var labs = classLabels(o), t = AREAS.total;
+    var rows = labs.map(function (s, i) { return '<div class="lr"><span class="sw" style="background:' + o.ramp[i] + '"></span>' + s + "</div>"; }).join("") +
+      '<div class="lr"><span class="sw none"></span>None</div>';
+    var top = AREAS.unions.features.map(function (f) { return [f.properties.name, o.f(f.properties)]; }).filter(function (x) { return x[1] != null; })
+      .sort(function (a, b) { return b[1] - a[1]; }).slice(0, 3).map(function (x) { return esc(x[0]) + " <b>" + fmtVal(o, x[1]) + "</b>"; }).join(" · ");
+    var total = o.tot ? o.tot(t) : (o.kind === "pct" ? "Whole upazila: " + pct(o.f(t)) : "");
+    return '<div class="lnote">' + esc(o.note) + "</div>" + (o.kind === "n" ? '<div class="lnote">Per hexagon, about 500 m across.</div>' : "") + '<div class="lrows">' + rows + "</div>" +
+      (total ? '<div class="ltot">' + total + "</div>" : "") + '<div class="ltop">Highest unions: ' + top + "</div>";
+  }
+  function labelIcon(p) {
+    var o = curOpt, v = o.f && o.k !== "off" ? o.f(p) : null;
+    return L.divIcon({ className: "wgm-ulab", html: "<span>" + esc(p.name) + (v != null ? " <b" + (o.ramp === BLUE ? ' class="bl"' : "") + ">" + fmtVal(o, v) + "</b>" : "") + "</span>", iconSize: null });
   }
   function updateArea() {
     if (!AREAS) return;
-    curArea = document.getElementById("area").value;
-    if (curArea === "off") { if (hexLayer && map.hasLayer(hexLayer)) map.removeLayer(hexLayer); }
+    curOpt = OPT[document.getElementById("area").value];
+    if (curOpt.k === "off") { if (hexLayer && map.hasLayer(hexLayer)) map.removeLayer(hexLayer); }
     else {
-      breaks = quintiles(curArea).b;
       if (!hexLayer) hexLayer = L.geoJSON(AREAS.hex, { style: hexStyle, onEachFeature: function (f, l) { l.on("click", function (e) { areaClick(e, hexHTML(f.properties)); }); } });
       hexLayer.setStyle(hexStyle); if (!map.hasLayer(hexLayer)) hexLayer.addTo(map);
     }
     var showU = document.getElementById("unions").checked;
     if (showU) { unionLayer.addTo(map); unionLabels.addTo(map); } else { map.removeLayer(unionLayer); map.removeLayer(unionLabels); }
+    ulab.forEach(function (x) { x.m.setIcon(labelIcon(x.p)); });
+    document.getElementById("fc_area").hidden = curOpt.k === "off";
+    document.getElementById("atitle").textContent = curOpt.label;
     document.getElementById("alegend").innerHTML = legendHTML();
-    document.getElementById("acap").innerHTML = (curArea !== "off" || showU ? "Household data: PWVA, GO4IMPact (WaterAid Bangladesh) with Union Parishads. Hexagons with fewer than 10 households are hidden. " : "") +
-      (curArea === "w_sm" || curArea === "w_low" ? "Ladder follows the PWVA definition; water quality was not tested. " : "") +
+    document.getElementById("acap").innerHTML = (curOpt.k !== "off" || showU ? "Household data: PWVA, GO4IMPact (WaterAid Bangladesh) with Union Parishads. Hexagons with fewer than 10 households are hidden. " : "") +
       (showU ? "Union boundaries: LGED upazila map." : "");
   }
   if (AREAS) {
     if (!map.getPane("area")) { var ap = map.createPane("area"); ap.style.zIndex = 350; }
     if (!map.getPane("ubound")) { var up = map.createPane("ubound"); up.style.zIndex = 455; up.style.pointerEvents = "none"; }
-    unionLayer = L.geoJSON(AREAS.unions, { pane: "ubound", interactive: false, style: { color: "#16262c", weight: 2, opacity: 0.85, fill: false, dashArray: "6 4" } });
+    unionLayer = L.layerGroup([
+      L.geoJSON(AREAS.unions, { pane: "ubound", interactive: false, style: { color: "#ffffff", weight: 4.5, opacity: 0.75, fill: false } }),
+      L.geoJSON(AREAS.unions, { pane: "ubound", interactive: false, style: { color: "#16262c", weight: 2, opacity: 0.9, fill: false, dashArray: "6 4" } })
+    ]);
     AREAS.unions.features.forEach(function (f) {
-      var p = f.properties, m = L.marker([p.lab[1], p.lab[0]], { icon: L.divIcon({ className: "wgm-ulab", html: "<span>" + esc(p.name) + "</span>", iconSize: null }), keyboard: true, zIndexOffset: 900, title: p.name + " union: tap for wards" });
+      var p = f.properties, m = L.marker([p.lab[1], p.lab[0]], { icon: labelIcon(p), keyboard: true, zIndexOffset: 900, title: p.name + " union: tap for wards" });
       m.on("click", function (e) { areaClick(e, unionHTML(p), true); });
-      unionLabels.addLayer(m);
+      unionLabels.addLayer(m); ulab.push({ m: m, p: p });
     });
-    document.getElementById("area").innerHTML = AREA_OPTS.map(function (o) { return '<option value="' + o[0] + '">' + o[1] + "</option>"; }).join("");
+    var sel = document.getElementById("area"), html = "", grp = null;
+    AREA_OPTS.forEach(function (o) {
+      var g = o.g != null && o.g !== undefined ? o.g : GROUPS[o.k];
+      if (g !== undefined && g !== grp) { if (grp) html += "</optgroup>"; grp = g; if (g) html += '<optgroup label="' + g + '">'; }
+      html += '<option value="' + o.k + '">' + o.label + "</option>";
+    });
+    sel.innerHTML = html + (grp ? "</optgroup>" : "");
+    sel.value = "vm";
     ["area", "unions"].forEach(function (id) { document.getElementById(id).addEventListener("change", updateArea); });
     updateArea();
-  } else document.getElementById("areasec").hidden = true;
+  } else { document.getElementById("areasec").hidden = true; document.getElementById("fc_area").hidden = true; }
 
   /* ---------- panel ---------- */
   function buildLists() {
@@ -425,13 +463,17 @@
   toggle.addEventListener("click", function () { panel.classList.toggle("closed"); setToggleLabel(); setTimeout(function () { map.invalidateSize(); }, 50); });
   if (window.matchMedia("(max-width:760px)").matches) { panel.classList.add("closed"); setToggleLabel(); setTimeout(function () { map.invalidateSize(); map.fitBounds(bounds, { padding: [24, 24] }); }, 50); }
 
+  document.querySelectorAll(".fhead").forEach(function (b) {
+    b.addEventListener("click", function () { var c = b.parentNode.classList.toggle("collapsed"); b.setAttribute("aria-expanded", String(!c)); });
+  });
+  if (window.matchMedia("(max-width:760px)").matches) { var fh = document.querySelector("#fc_fac .fhead"); fh.parentNode.classList.add("collapsed"); fh.setAttribute("aria-expanded", "false"); }
   document.getElementById("techs").addEventListener("change", function (e) { var k = e.target.getAttribute("data-t"); if (!k) return; e.target.checked ? tech.add(k) : tech.delete(k); buildMarkers(); });
   ["layer", "working"].forEach(function (id) { document.getElementById(id).addEventListener("change", updateCoverage); });
   document.getElementById("range").addEventListener("input", function (e) { setRange(+e.target.value); });
   document.querySelectorAll('input[name="base"]').forEach(function (r) {
     r.addEventListener("change", function () { if (!r.checked) return; map.removeLayer(base[curBase]); curBase = r.value; base[curBase].addTo(map); });
   });
-  document.getElementById("layer").value = "RO";
+  document.getElementById("layer").value = "off";
   document.getElementById("range").value = RANGE;
   buildLists(); buildMarkers(); updateCoverage();
 })();

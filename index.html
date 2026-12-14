@@ -41,20 +41,12 @@
       </section>
       <section id="areasec">
         <h2>Area data</h2>
-        <p class="hint">Household survey figures in 500 m hexagons. Tap a hexagon for its figures, or a union name for its wards.</p>
+        <p class="hint">Household survey (PWVA) in hexagons about 500 m across. Tap a hexagon for its figures, or a union name for its wards.</p>
         <label class="field"><span>Shade by</span>
           <select id="area"></select>
         </label>
-        <div id="alegend" class="alegend" aria-live="polite"></div>
-        <label class="check"><input type="checkbox" id="unions"> <span>Show union boundaries</span></label>
+        <label class="check"><input type="checkbox" id="unions" checked> <span>Show union boundaries</span></label>
         <p class="caption" id="acap"></p>
-      </section>
-      <section>
-        <h2>Technology</h2>
-        <div id="techs" class="list"></div>
-        <h2 style="margin-top:12px">Status</h2>
-        <div id="stats" class="list"></div>
-        <p class="summary" id="summary" aria-live="polite"></p>
       </section>
       <section>
         <h2>Basemap</h2>
@@ -73,6 +65,8 @@
           <ul>
             <li>Field survey of community water facilities in Assasuni upazila, September to October 2026, by five trained enumerators, with verbal consent from a caretaker or community representative.</li>
             <li>Locations recorded by phone GPS with the accuracy radius logged. All recorded points have an accuracy radius of 8.4 m or better.</li>
+            <li>Area data: PWVA household survey, 76,190 households placed in hexagons. Hexagons with fewer than 10 households are hidden. Only totals are published, never household points.</li>
+            <li>Vulnerable households: PWVA vulnerability level of moderate, high or very high (impact equal to or above adaptive capacity). "High or very high" is shown separately.</li>
             <li>Pilot coverage: Assasuni upazila only.</li>
           </ul>
         </details>
@@ -83,7 +77,25 @@
       </footer>
     </div>
   </aside>
-  <main id="map" aria-label="Map"></main>
+  <div class="stage">
+    <main id="map" aria-label="Map"></main>
+    <div id="float" class="float">
+      <section class="fcard" id="fc_area" aria-label="Map key: area data">
+        <button type="button" class="fhead" aria-expanded="true" aria-controls="fb_area"><span id="atitle">Area data</span><i aria-hidden="true"></i></button>
+        <div class="fbody" id="fb_area"><div id="alegend" class="alegend" aria-live="polite"></div></div>
+      </section>
+      <section class="fcard" id="fc_fac" aria-label="Map key: facilities">
+        <button type="button" class="fhead" aria-expanded="true" aria-controls="fb_fac"><span>Facilities</span><i aria-hidden="true"></i></button>
+        <div class="fbody" id="fb_fac">
+          <div class="fsub">Technology (tick to show)</div>
+          <div id="techs" class="list"></div>
+          <div class="fsub">Status</div>
+          <div id="stats" class="list"></div>
+          <p class="summary" id="summary" aria-live="polite"></p>
+        </div>
+      </section>
+    </div>
+  </div>
 </div>
 <script src="vendor/leaflet/leaflet.js"></script>
 <script src="config.js"></script>

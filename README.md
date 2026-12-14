@@ -53,3 +53,10 @@ Source: PWVA household survey of Assasuni (GO4IMPact, WaterAid Bangladesh with U
 - "Water on premises and available" is the PWVA ladder's top rung: an improved source on premises and available when needed. Water quality was not tested, so it is weaker than the JMP "safely managed" definition.
 - Union boundaries were traced from the LGED Upazila Map, Assasuni (GeoPDF, Lambert Conformal Conic on the Everest Bangladesh datum) and shifted to WGS 84 (Gulshan 303 parameters, a 287 m move). 92.7% of households fall inside the union their record names. The LGED map is marked for LGED's internal use.
 - Ward boundaries are not available, so ward figures appear in each union's table, not as shapes.
+
+### Default view and symbology
+- Opens with union boundaries on and hexagons shaded by **vulnerable households** (a count per hexagon). "Show range of" defaults to Off, so facility range shading does not cover the hexagons. Switch it on in the left panel.
+- **Vulnerable household** = PWVA vulnerability level moderate, high or very high: 11,795 of 76,190 published households (15.5%). "High or very high" (1,757) is a separate layer and is shown in popups. Level labels are the PWVA's own (Guideline Table 4).
+- Colour rule: yellow to dark red means worse (more households, or a higher share, with the problem). Blue means composition or population (main water source, people), not good or bad. Zero is left unfilled with a faint outline.
+- Class breaks are fixed, not quintiles, so a colour means the same number everywhere: counts 1-4, 5-14, 15-39, 40-99, 100+; shares under 10%, 10-24%, 25-49%, 50-74%, 75%+. Counts are the default because every hexagon has the same area; shares can mislead where a hexagon holds few households.
+- The key and the Facilities filters float at top right and can be collapsed. On phones the Facilities card starts collapsed and floating cards hide while a popup is open.
