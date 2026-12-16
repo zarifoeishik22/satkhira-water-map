@@ -297,7 +297,7 @@
   var VGROUPS = [[4, [4, 3], "+3 to +4"], [3, [2, 1], "+1 to +2"], [2, [0], "0"], [1, [-1, -2], "\u22121 to \u22122"], [0, [-3, -4], "\u22123 to \u22124"]];
   /* Drinking water status: ladder step names as in PWVA (Guideline C-2.1). Water quality was not tested. */
   var LAD = [
-    { k: "w_sm", name: "On premises (PWVA)", col: "#1f6db3", mean: "improved source in the yard, household says available when needed; water quality not tested" },
+    { k: "w_sm", name: "On premises", col: "#1f6db3", mean: "improved source in the yard, household says available when needed; water quality not tested" },
     { k: "w_basic", name: "Basic", col: "#5ab4e5", mean: "improved source, collection round trip 30 minutes or less" },
     { k: "w_limited", name: "Limited", col: "#ffe45c", mean: "improved source, round trip more than 30 minutes" },
     { k: "w_unimp", name: "Unimproved", col: "#f6b03c", mean: "unprotected well or tube well" },
@@ -406,7 +406,7 @@
       row("Persons with disability", num(p.dis)) + row("Water shortage last year", pct(p.crisis_y)) + "</dl>" + vulnHTML(p) + ladderHTML(p) +
       "<div class='sub'>Wards</div>" +
       '<div class="wtab"><table><thead><tr><th>Ward</th><th>House&shy;holds</th><th>Score</th><th>Mod.+</th><th>On prem.</th><th>Short&shy;age</th></tr></thead><tbody>' + wr + "</tbody></table></div>" +
-      "<div class='tkey'>Score: PWVA vulnerability score of the ward. Mod.+: households at moderate, high or very high vulnerability. On prem.: improved drinking-water source on premises (PWVA). Shortage: water shortage last year.</div>" +
+      "<div class='tkey'>Score: PWVA vulnerability score of the ward. Mod.+: households at moderate, high or very high vulnerability. On prem.: improved drinking-water source on premises. Shortage: water shortage last year.</div>" +
       '<div class="id">Source: PWVA household survey</div></div>';
   }
   function areaClick(e, html, wide) {
