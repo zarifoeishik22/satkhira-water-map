@@ -326,18 +326,18 @@
     { k: "vul", g: "", label: "PWVA vulnerability (%)", kind: "vcl", f: function (p) { if (!p.vk) return null; var b = 0; p.vk.forEach(function (n, i) { if (n > p.vk[b]) b = i; }); return b; },
       note: "Colour shows the cluster most households in the hexagon are in. Union labels show that cluster's share of households.",
       tot: function (t) { var all = t.vk.reduce(function (a, b) { return a + b; }, 0); return "Whole upazila: " + [4, 3, 2, 1, 0].map(function (c) { return LVL[c] + " " + pct(share(t.vk[c], all)); }).join(" \u00b7 "); } },
+    { k: "pop", g: "", label: "People (number)", kind: "n", cut: CUT_POP, ramp: BLUE, f: function (p) { return p.pop; }, note: "People in surveyed households. Blue is a neutral scale.",
+      tot: function (t) { return num(t.pop) + " people in " + num(t.hh) + " households"; } },
+    (function () { var o = P("san_bad", "Without basic sanitation (%)", function (p) { return inv(p.san_basic_plus); }, "PWVA sanitation ladder: everything below basic."); o.g = ""; return o; })(),
     { k: "w_lad", g: "Water", label: "Drinking water status (%)", kind: "lad", f: modal,
       note: "Colour shows the step most households in the hexagon are on. Union labels show that step's share of households.",
       tot: function (t) { return "Whole upazila: " + LAD.map(function (l) { return l.name + " " + pct(t[l.k]); }).join(" \u00b7 "); } },
     P("crisis_y", "Water shortage last year (%)", function (p) { return p.crisis_y; }, "Households reporting a water shortage in the last year."),
     P("dis_bad", "Water source not usable in disasters (%)", function (p) { return inv(p.dis_ok); }, "Households whose main source cannot be used during a disaster."),
-    P("san_bad", "Without basic sanitation (%)", function (p) { return inv(p.san_basic_plus); }, "PWVA sanitation ladder: everything below basic."),
-    { k: "pop", g: "People", label: "People (number)", kind: "n", cut: CUT_POP, ramp: BLUE, f: function (p) { return p.pop; }, note: "People in surveyed households. Blue is a neutral scale.",
-      tot: function (t) { return num(t.pop) + " people in " + num(t.hh) + " households"; } },
     S("s_ro", "Main source: RO plant (%)", "s_ro"), S("s_rain", "Main source: rainwater (%)", "s_rain"), S("s_tw", "Main source: protected tube well (%)", "s_tw"),
     S("s_piped", "Main source: piped supply (%)", "s_piped"), S("s_pond", "Main source: pond or river (%)", "s_pond")
   ];
-  var GROUPS = { san_bad: "Sanitation", s_ro: "Main drinking-water source", san_bad: "Sanitation" };
+  var GROUPS = { s_ro: "Main drinking-water source" };
   var OPT = {}; AREA_OPTS.forEach(function (o) { OPT[o.k] = o; });
   var SRC = [["s_ro", "RO plant"], ["s_rain", "Rainwater"], ["s_tw", "Protected tube well"], ["s_tw_unprot", "Unprotected tube well"], ["s_piped", "Piped supply"],
              ["s_psf", "Pond sand filter"], ["s_airp", "AIRP"], ["s_pond", "Pond or river"], ["s_other", "Other"]];
@@ -383,7 +383,7 @@
     return "<div class='sub'>Other figures</div><dl>" + row("Water shortage last year", pct(p.crisis_y)) + row("Source usable in disasters", pct(p.dis_ok)) +
       row("Stores water at home", pct(p.store_y)) + row("Sanitation basic or better", pct(p.san_basic_plus)) + "</dl>";
   }
-  function ink(hex) { var n = parseInt(hex.slice(1), 16), L = 0.299 * (n >> 16) + 0.587 * (n >> 8 & 255) + 0.114 * (n & 255); return L < 150 ? "#fff" : "#1b1b1b"; }
+  function ink(c) { var r, g, b; if (c[0] === "#") { var n = parseInt(c.slice(1), 16); r = n >> 16; g = n >> 8 & 255; b = n & 255; } else { var m = c.match(/\d+/g); r = +m[0]; g = +m[1]; b = +m[2]; } return 0.299 * r + 0.587 * g + 0.114 * b < 150 ? "#fff" : "#1b1b1b"; }
   function vchip(s) { var c = VCOL[String(s)]; return '<span class="vchip" style="background:' + c + ";color:" + ink(c) + '">' + sgn(s) + "</span>"; }
   function vulnHTML(p) {
     if (p.vs == null) return "";
@@ -443,7 +443,8 @@
     var cat = o.kind === "vs" || o.kind === "lad" || o.kind === "vcl";
     var cc = cat && v != null ? catCol(o, v) : null;
     var txt = v == null ? "" : o.kind === "lad" ? Math.round(p[LAD[v].k]) + "%" : o.kind === "vcl" ? Math.round(vshare(p, v)) + "%" : fmtVal(o, v);
-    var st = cc ? ' class="cat" style="background:' + cc + ";color:" + ink(cc) + '"' : (o.ramp === BLUE ? ' class="bl"' : "");
+    if (!cat && v != null && o.ramp) { var ci = cls(o, v); if (ci >= 0) cc = o.ramp[ci]; }
+    var st = cc ? ' class="cat" style="background:' + cc + ";color:" + ink(cc) + '"' : "";
     return L.divIcon({ className: "wgm-ulab", html: "<span>" + esc(p.name) + (v != null ? " <b" + st + ">" + txt + "</b>" : "") + "</span>", iconSize: null });
   }
   function updateArea() {
