@@ -32,8 +32,10 @@ select{font:inherit;padding:7px 8px;border:1px solid var(--line);border-radius:5
 label{cursor:pointer}
 .check,.radios label,.list label,.list .lg{display:flex;align-items:center;gap:8px;padding:2px 0}
 .list .lg{padding-left:23px}
-#techs,#stats{font-size:12.5px;gap:0}
-#techs label,#stats .lg{gap:7px;padding:1px 0;line-height:1.25}
+#techs,#stats{font-size:11.5px;gap:0}
+#techs label,#stats label{gap:6px;padding:1px 0;line-height:1.15;cursor:pointer}
+#techs input,#stats input{width:13px;height:13px}
+#techs svg,#stats svg{width:12px;height:12px}
 #techs,#stats{margin-bottom:6px}
 input[type=checkbox],input[type=radio]{accent-color:var(--accent);margin:0;width:16px;height:16px}
 .caption{margin:8px 0 0;font-size:12px;color:var(--muted)}
