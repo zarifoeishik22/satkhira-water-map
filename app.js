@@ -297,7 +297,7 @@
   var VGROUPS = [[4, [4, 3], "+3 to +4"], [3, [2, 1], "+1 to +2"], [2, [0], "0"], [1, [-1, -2], "\u22121 to \u22122"], [0, [-3, -4], "\u22123 to \u22124"]];
   /* Drinking water status: ladder step names as in PWVA (Guideline C-2.1). Water quality was not tested. */
   var LAD = [
-    { k: "w_sm", name: "Safely managed", col: "#1f6db3", mean: "improved source on premises, available when needed; quality not tested" },
+    { k: "w_sm", name: "On premises (PWVA)", col: "#1f6db3", mean: "improved source in the yard, household says available when needed; water quality not tested" },
     { k: "w_basic", name: "Basic", col: "#5ab4e5", mean: "improved source, collection round trip 30 minutes or less" },
     { k: "w_limited", name: "Limited", col: "#ffe45c", mean: "improved source, round trip more than 30 minutes" },
     { k: "w_unimp", name: "Unimproved", col: "#f6b03c", mean: "unprotected well or tube well" },
@@ -373,7 +373,7 @@
     var bar = '<div class="lbar">' + LAD.map(function (l) { return p[l.k] > 0 ? '<i style="width:' + p[l.k] + "%;background:" + l.col + '"></i>' : ""; }).join("") + "</div>";
     return "<div class='sub'>Drinking water status</div>" + bar + "<dl>" + LAD.map(function (l) {
       return row('<span class="dot" style="background:' + l.col + '"></span>' + l.name, pct(p[l.k]));
-    }).join("") + "</dl>";
+    }).join("") + "</dl>" + (p.w_smsh != null && p.w_smn ? "<div class='tkey'>Of the " + num(p.w_smn) + " households with water on premises, " + pct(p.w_smsh) + " had a water shortage last year.</div>" : "");
   }
   function sourcesHTML(p) {
     var s = SRC.map(function (x) { return [x[1], p[x[0]]]; }).filter(function (x) { return x[1] > 0; }).sort(function (a, b) { return b[1] - a[1]; }).slice(0, 3);
@@ -405,8 +405,8 @@
     return '<div class="pop apop"><h3>' + esc(p.name) + " union</h3><dl>" + row("Households", num(p.hh)) + row("People", num(p.pop)) +
       row("Persons with disability", num(p.dis)) + row("Water shortage last year", pct(p.crisis_y)) + "</dl>" + vulnHTML(p) + ladderHTML(p) +
       "<div class='sub'>Wards</div>" +
-      '<div class="wtab"><table><thead><tr><th>Ward</th><th>House&shy;holds</th><th>Score</th><th>Mod.+</th><th>Safely man.</th><th>Short&shy;age</th></tr></thead><tbody>' + wr + "</tbody></table></div>" +
-      "<div class='tkey'>Score: PWVA vulnerability score of the ward. Mod.+: households at moderate, high or very high vulnerability. Safely man.: safely managed drinking water. Shortage: water shortage last year.</div>" +
+      '<div class="wtab"><table><thead><tr><th>Ward</th><th>House&shy;holds</th><th>Score</th><th>Mod.+</th><th>On prem.</th><th>Short&shy;age</th></tr></thead><tbody>' + wr + "</tbody></table></div>" +
+      "<div class='tkey'>Score: PWVA vulnerability score of the ward. Mod.+: households at moderate, high or very high vulnerability. On prem.: improved drinking-water source on premises (PWVA). Shortage: water shortage last year.</div>" +
       '<div class="id">Source: PWVA household survey</div></div>';
   }
   function areaClick(e, html, wide) {
