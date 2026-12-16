@@ -9,6 +9,7 @@ Static website. No server, no database, no account needed to run it.
 | `config.js` | Titles, survey dates, correction contact, default radii, basemaps. Edit this, not the code |
 | `data.js` | The map's data (sanitised). Regenerate for every update |
 | `data.geojson` | Same data for ArcGIS Pro / QGIS |
+| `settlements.js` | Settlement polygons traced from the LGED upazila map (delta-encoded coordinates) |
 | `areas.js` | Area data: PWVA household survey aggregated to 500 m hexagons, unions and wards. No household-level data |
 | `vendor/leaflet/` | Map library, stored locally so nothing depends on a CDN |
 | `tools/build_data.py` | Builds `data.js` and `data.geojson` from a KoBo export |
@@ -59,4 +60,5 @@ Source: PWVA household survey of Assasuni (GO4IMPact, WaterAid Bangladesh with U
 - **Vulnerable household** = PWVA vulnerability level moderate, high or very high: 11,795 of 76,190 published households (15.5%). "High or very high" (1,757) is a separate layer and is shown in popups. Level labels are the PWVA's own (Guideline Table 4).
 - Colour rule: yellow to dark red means worse (more households, or a higher share, with the problem). Blue means composition or population (main water source, people), not good or bad. Zero is left unfilled with a faint outline.
 - Class breaks are fixed, not quintiles, so a colour means the same number everywhere: counts 1-4, 5-14, 15-39, 40-99, 100+; shares under 10%, 10-24%, 25-49%, 50-74%, 75%+. Counts are the default because every hexagon has the same area; shares can mislead where a hexagon holds few households.
-- The key and the Facilities filters float at top right and can be collapsed. On phones the Facilities card starts collapsed and floating cards hide while a popup is open.
+- The area key floats at top right and can be collapsed; it changes with the "Shade by" choice. The Technology and Status filters stay in the left panel. On phones the floating key hides while a popup is open.
+- Settlements (pink outlines, tick "Show settlements") are the settlement polygons of the LGED Upazila Map, 844 shapes clipped to the upazila and simplified to about 2 m, drawn above the hexagons so both stay readable. They use the same georeferencing as the union outlines (settlements.js, 151 KB). LGED gave permission to use the map; the acknowledgement is in About this map and under the area key caption.

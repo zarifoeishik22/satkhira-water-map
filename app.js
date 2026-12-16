@@ -405,7 +405,7 @@
     document.getElementById("atitle").textContent = curOpt.label;
     document.getElementById("alegend").innerHTML = legendHTML();
     document.getElementById("acap").innerHTML = (curOpt.k !== "off" || showU ? "Household data: PWVA, GO4IMPact (WaterAid Bangladesh) with Union Parishads. Hexagons with fewer than 10 households are hidden. " : "") +
-      (showU ? "Union boundaries: LGED upazila map." : "");
+      (showU ? "Union boundaries: LGED Upazila Map. " : "") + (document.getElementById("settle") && document.getElementById("settle").checked ? "Settlements: LGED Upazila Map." : "");
   }
   if (AREAS) {
     if (!map.getPane("area")) { var ap = map.createPane("area"); ap.style.zIndex = 350; }
@@ -427,9 +427,28 @@
     });
     sel.innerHTML = html + (grp ? "</optgroup>" : "");
     sel.value = "vm";
-    ["area", "unions"].forEach(function (id) { document.getElementById(id).addEventListener("change", updateArea); });
+    ["area", "unions", "settle"].forEach(function (id) { document.getElementById(id).addEventListener("change", updateArea); });
     updateArea();
   } else { document.getElementById("areasec").hidden = true; document.getElementById("fc_area").hidden = true; }
+
+
+  /* ---------- settlements (from the LGED upazila map) ---------- */
+  var settleLayer = null;
+  if (window.WGM_SETTLE) {
+    if (!map.getPane("settle")) { var sp = map.createPane("settle"); sp.style.zIndex = 360; sp.style.pointerEvents = "none"; }
+    var SD = window.WGM_SETTLE, su = SD.u, rings = [];
+    SD.p.forEach(function (poly) {
+      rings.push(poly.map(function (r) {
+        var x = 0, y = 0, out = [];
+        for (var i = 0; i < r.length; i += 2) { x += r[i]; y += r[i + 1]; out.push([y * su, x * su]); }
+        return out;
+      }));
+    });
+    settleLayer = L.polygon(rings, { pane: "settle", interactive: false, stroke: true, color: "#d9825f", weight: 1, opacity: 0.85, fillColor: "#f9b9a0", fillOpacity: 0.38, smoothFactor: 1 });
+    var stl = document.getElementById("settle");
+    var setSettle = function () { stl.checked ? settleLayer.addTo(map) : map.removeLayer(settleLayer); };
+    stl.addEventListener("change", setSettle); setSettle();
+  } else { var sw = document.getElementById("settlewrap"); if (sw) sw.hidden = true; }
 
   /* ---------- panel ---------- */
   function buildLists() {
@@ -438,13 +457,13 @@
     TECH.forEach(function (k) {
       var n = ASSETS.filter(function (a) { return a.t === k; }).length; if (!n) return;
       var l = document.createElement("label");
-      l.innerHTML = '<input type="checkbox" data-t="' + k + '"' + (tech.has(k) ? " checked" : "") + ">" + iconSVG(k, "X", 20) + "<span>" + TECH_NAME[k] + '</span><span class="n">' + num(n) + "</span>";
+      l.innerHTML = '<input type="checkbox" data-t="' + k + '"' + (tech.has(k) ? " checked" : "") + ">" + iconSVG(k, "X", 15) + "<span>" + TECH_NAME[k] + '</span><span class="n">' + num(n) + "</span>";
       tl.appendChild(l);
     });
     STAT.forEach(function (k) {
       var n = ASSETS.filter(function (a) { return a.s === k; }).length; if (!n) return;
       var l = document.createElement("div"); l.className = "lg";
-      l.innerHTML = '<svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7" fill="' + COL[k] + '" stroke="#fff" stroke-width="1.5"/></svg><span>' + STAT_NAME[k] + '</span><span class="n">' + num(n) + "</span>";
+      l.innerHTML = '<svg width="14" height="14" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8" fill="' + COL[k] + '" stroke="#fff" stroke-width="1.5"/></svg><span>' + STAT_NAME[k] + '</span><span class="n">' + num(n) + "</span>";
       sl.appendChild(l);
     });
   }
@@ -466,7 +485,6 @@
   document.querySelectorAll(".fhead").forEach(function (b) {
     b.addEventListener("click", function () { var c = b.parentNode.classList.toggle("collapsed"); b.setAttribute("aria-expanded", String(!c)); });
   });
-  if (window.matchMedia("(max-width:760px)").matches) { var fh = document.querySelector("#fc_fac .fhead"); fh.parentNode.classList.add("collapsed"); fh.setAttribute("aria-expanded", "false"); }
   document.getElementById("techs").addEventListener("change", function (e) { var k = e.target.getAttribute("data-t"); if (!k) return; e.target.checked ? tech.add(k) : tech.delete(k); buildMarkers(); });
   ["layer", "working"].forEach(function (id) { document.getElementById(id).addEventListener("change", updateCoverage); });
   document.getElementById("range").addEventListener("input", function (e) { setRange(+e.target.value); });

@@ -46,7 +46,15 @@
           <select id="area"></select>
         </label>
         <label class="check"><input type="checkbox" id="unions" checked> <span>Show union boundaries</span></label>
+        <label class="check" id="settlewrap"><input type="checkbox" id="settle" checked> <span><i class="swatch" style="background:#fbcdbb;border-color:#f4a98a"></i>Show settlements</span></label>
         <p class="caption" id="acap"></p>
+      </section>
+      <section>
+        <h2>Technology</h2>
+        <div id="techs" class="list"></div>
+        <h2 style="margin-top:10px">Status</h2>
+        <div id="stats" class="list"></div>
+        <p class="summary" id="summary" aria-live="polite"></p>
       </section>
       <section>
         <h2>Basemap</h2>
@@ -60,6 +68,7 @@
         <p>Each symbol is a community water facility recorded in a field survey. Shape shows the technology. Green is working, amber is not working, red is abandoned and grey is under construction.</p>
         <p>Status is what was recorded on the survey date and may have changed since. Ranges and nearby counts use straight-line distances. Real paths are usually longer.</p>
         <p>Household tube wells are not included. N/A means the information was not available.</p>
+        <p class="ack">Union boundaries and settlements are based on the Upazila Map, Assasuni, Satkhira, prepared by the GIS Unit of the Local Government Engineering Department (LGED), used with LGED's permission. Household data: PWVA, GO4IMPact (WaterAid Bangladesh) with Union Parishads.</p>
         <details class="method">
           <summary>Method and limits</summary>
           <ul>
@@ -84,16 +93,6 @@
         <button type="button" class="fhead" aria-expanded="true" aria-controls="fb_area"><span id="atitle">Area data</span><i aria-hidden="true"></i></button>
         <div class="fbody" id="fb_area"><div id="alegend" class="alegend" aria-live="polite"></div></div>
       </section>
-      <section class="fcard" id="fc_fac" aria-label="Map key: facilities">
-        <button type="button" class="fhead" aria-expanded="true" aria-controls="fb_fac"><span>Facilities</span><i aria-hidden="true"></i></button>
-        <div class="fbody" id="fb_fac">
-          <div class="fsub">Technology (tick to show)</div>
-          <div id="techs" class="list"></div>
-          <div class="fsub">Status</div>
-          <div id="stats" class="list"></div>
-          <p class="summary" id="summary" aria-live="polite"></p>
-        </div>
-      </section>
     </div>
   </div>
 </div>
@@ -101,6 +100,7 @@
 <script src="config.js"></script>
 <script src="data.js"></script>
 <script src="areas.js"></script>
+<script src="settlements.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

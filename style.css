@@ -31,7 +31,10 @@ select{font:inherit;padding:7px 8px;border:1px solid var(--line);border-radius:5
 .radios.inline{flex-direction:row;gap:16px}
 label{cursor:pointer}
 .check,.radios label,.list label,.list .lg{display:flex;align-items:center;gap:8px;padding:2px 0}
-.list .lg{padding-left:26px}
+.list .lg{padding-left:23px}
+#techs,#stats{font-size:12.5px;gap:0}
+#techs label,#stats .lg{gap:7px;padding:1px 0;line-height:1.25}
+#techs,#stats{margin-bottom:6px}
 input[type=checkbox],input[type=radio]{accent-color:var(--accent);margin:0;width:16px;height:16px}
 .caption{margin:8px 0 0;font-size:12px;color:var(--muted)}
 .swatch{display:inline-block;width:12px;height:12px;background:rgba(47,111,176,.28);border:1.5px solid #1f4f86;border-radius:2px;vertical-align:-1px;margin-right:6px}
@@ -53,9 +56,6 @@ input[type=checkbox],input[type=radio]{accent-color:var(--accent);margin:0;width
 .fcard.collapsed .fhead i{transform:rotate(-45deg)}
 .fcard.collapsed .fbody{display:none}
 .fbody{padding:0 10px 9px}
-.fsub{font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);font-weight:600;margin:6px 0 2px}
-.fbody .list{margin-bottom:4px}
-.fbody .summary{margin:4px 0 0;font-size:12px}
 .alegend{font-size:12px;color:var(--muted)}
 .alegend .lnote{margin:0 0 5px;line-height:1.35}
 .alegend .lrows{display:flex;flex-direction:column;gap:2px;margin:6px 0 6px}
@@ -135,7 +135,6 @@ input[type=checkbox],input[type=radio]{accent-color:var(--accent);margin:0;width
   .alegend .lrows{margin-top:2px}
   .alegend .sw{width:18px;height:11px;margin-right:6px}
   .alegend .ltot{font-size:11.5px}
-  .fbody .list label,.fbody .list .lg{padding:1px 0}
 }
 .leaflet-bar a.wgm-fit{width:auto;min-width:30px;padding:0 6px;font:600 12px/30px var(--font);color:var(--ink);text-align:center}
 .pop dd{overflow-wrap:anywhere}
