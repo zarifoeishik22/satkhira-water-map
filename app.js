@@ -323,7 +323,9 @@
   }
   var AREA_OPTS = [
     { k: "off", g: "", label: "Off (facilities only)" },
-    C(4, "Very High (+3 to +4)"), C(3, "High (+1 to +2)"), C(2, "Moderate (0)"), C(1, "Low (\u22121 to \u22122)"), C(0, "Very Low (\u22123 to \u22124)"),
+    { k: "vul", g: "", label: "PWVA vulnerability (%)", kind: "vcl", f: function (p) { if (!p.vk) return null; var b = 0; p.vk.forEach(function (n, i) { if (n > p.vk[b]) b = i; }); return b; },
+      note: "Colour shows the cluster most households in the hexagon are in. Union labels show that cluster's share of households.",
+      tot: function (t) { var all = t.vk.reduce(function (a, b) { return a + b; }, 0); return "Whole upazila: " + [4, 3, 2, 1, 0].map(function (c) { return LVL[c] + " " + pct(share(t.vk[c], all)); }).join(" \u00b7 "); } },
     { k: "w_lad", g: "Water", label: "Drinking water status (%)", kind: "lad", f: modal,
       note: "Colour shows the step most households in the hexagon are on. Union labels show that step's share of households.",
       tot: function (t) { return "Whole upazila: " + LAD.map(function (l) { return l.name + " " + pct(t[l.k]); }).join(" \u00b7 "); } },
@@ -340,7 +342,7 @@
   var SRC = [["s_ro", "RO plant"], ["s_rain", "Rainwater"], ["s_tw", "Protected tube well"], ["s_tw_unprot", "Unprotected tube well"], ["s_piped", "Piped supply"],
              ["s_psf", "Pond sand filter"], ["s_airp", "AIRP"], ["s_pond", "Pond or river"], ["s_other", "Other"]];
   var curOpt = OPT.off, hexLayer = null, unionLayer = null, unionLabels = L.layerGroup(), ulab = [];
-  function catCol(o, x) { return x == null ? null : o.kind === "vs" ? VCOL[String(x)] : LAD[x].col; }
+  function catCol(o, x) { return x == null ? null : o.kind === "vs" ? VCOL[String(x)] : o.kind === "vcl" ? CCOL[x] : LAD[x].col; }
   function cls(o, x) {
     if (x == null || x <= 0) return -1;
     var i = 0; for (var j = 0; j < o.cut.length; j++) if (x >= o.cut[j]) i = j;
@@ -355,10 +357,10 @@
     }
     return out;
   }
-  function fmtVal(o, x) { return x == null ? NA : o.kind === "vs" ? sgn(x) : o.kind === "lad" ? LAD[x].name : o.kind === "pct" ? (x > 0 && x < 0.05 ? "<0.1%" : (x > 0 && x < 10 ? (Math.round(x * 10) / 10) : Math.round(x)) + "%") : num(Math.round(x)); }
+  function fmtVal(o, x) { return x == null ? NA : o.kind === "vs" ? sgn(x) : o.kind === "lad" ? LAD[x].name : o.kind === "vcl" ? LVL[x] : o.kind === "pct" ? (x > 0 && x < 0.05 ? "<0.1%" : (x > 0 && x < 10 ? (Math.round(x * 10) / 10) : Math.round(x)) + "%") : num(Math.round(x)); }
   function hexStyle(f) {
     var o = curOpt, x = o.f ? o.f(f.properties) : null;
-    if (o.kind === "vs" || o.kind === "lad") {
+    if (o.kind === "vs" || o.kind === "lad" || o.kind === "vcl") {
       var c = catCol(o, x);
       return c ? { pane: "area", weight: 0.6, color: "#ffffff", opacity: 0.7, fillOpacity: 0.78, fillColor: c } : { pane: "area", weight: 0.5, color: "#6b7b81", opacity: 0.3, fillOpacity: 0, fillColor: "#000" };
     }
@@ -416,8 +418,10 @@
   function legendHTML() {
     var o = curOpt; if (o.k === "off") return "";
     var t = AREAS.total;
-    if (o.kind === "vs" || o.kind === "lad") {
-      var crow = o.kind === "vs" ? VGROUPS.map(function (g) {
+    if (o.kind === "vs" || o.kind === "lad" || o.kind === "vcl") {
+      var crow = o.kind === "vcl" ? [[4, "+3 to +4", "impact well above capacity"], [3, "+1 to +2", "impact above capacity"], [2, "0", "impact equal to capacity"], [1, "\u22121 to \u22122", "impact below capacity"], [0, "\u22123 to \u22124", "impact well below capacity"]].map(function (r) {
+        return '<div class="lr"><span class="sw" style="background:' + CCOL[r[0]] + '"></span><span><b>' + LVL[r[0]] + "</b> (" + r[1] + "): " + r[2] + "</span></div>";
+      }).join("") : o.kind === "vs" ? VGROUPS.map(function (g) {
         return '<div class="lr">' + g[1].map(function (v) { return '<span class="sw" style="background:' + VCOL[String(v)] + '"></span>'; }).join("") + "<span><b>" + LVL[g[0]] + "</b> (" + g[2] + ")</span></div>";
       }).join("") : LAD.map(function (l) { return '<div class="lr"><span class="sw" style="background:' + l.col + '"></span><span><b>' + l.name + "</b> (" + l.mean + ")</span></div>"; }).join("");
       var ctop = o.kind === "vs" ? AREAS.unions.features.map(function (f) { return f.properties; }).sort(function (a, b) { return b.vs - a.vs || b.vm / b.hh - a.vm / a.hh; })
@@ -436,8 +440,9 @@
   }
   function labelIcon(p) {
     var o = curOpt, v = o.f && o.k !== "off" ? o.f(p) : null;
-    var cc = (o.kind === "vs" || o.kind === "lad") && v != null ? catCol(o, v) : null;
-    var txt = v == null ? "" : o.kind === "lad" ? Math.round(p[LAD[v].k]) + "%" : fmtVal(o, v);
+    var cat = o.kind === "vs" || o.kind === "lad" || o.kind === "vcl";
+    var cc = cat && v != null ? catCol(o, v) : null;
+    var txt = v == null ? "" : o.kind === "lad" ? Math.round(p[LAD[v].k]) + "%" : o.kind === "vcl" ? Math.round(vshare(p, v)) + "%" : fmtVal(o, v);
     var st = cc ? ' class="cat" style="background:' + cc + ";color:" + ink(cc) + '"' : (o.ramp === BLUE ? ' class="bl"' : "");
     return L.divIcon({ className: "wgm-ulab", html: "<span>" + esc(p.name) + (v != null ? " <b" + st + ">" + txt + "</b>" : "") + "</span>", iconSize: null });
   }
@@ -479,7 +484,7 @@
       html += '<option value="' + o.k + '">' + o.label + "</option>";
     });
     sel.innerHTML = html + (grp ? "</optgroup>" : "");
-    sel.value = "c3";
+    sel.value = "vul";
     ["area", "unions", "ulabels", "settle"].forEach(function (id) { document.getElementById(id).addEventListener("change", updateArea); });
     updateArea();
   } else { document.getElementById("areasec").hidden = true; document.getElementById("fc_area").hidden = true; }
