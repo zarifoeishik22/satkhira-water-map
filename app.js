@@ -295,7 +295,7 @@
   var sgn = function (s) { return s > 0 ? "+" + s : s < 0 ? "\u2212" + (-s) : "0"; };
   var NARR = {"04": "On average, no significant impacts; income, assets, water, sanitation, health, and education services remain intact. Household capacity is very strong, ensuring reliable and sustained service provision.", "03": "On average, no major impacts observed. Income and assets remain stable. Capacity is high, though minor limitations exist.", "02": "On average, no significant impacts observed. Income and water services remain stable. Capacity is moderate and requires long-term strengthening.", "01": "On average, no major impacts observed, but gaps exist in basic water and sanitation services. Capacity is low, posing future risks.", "00": "On average, no immediate impacts, but severe deficiencies in health, water, sanitation, and education exist. Capacity is extremely low and fragile.", "14": "Minor impacts observed, but income and assets remain stable. Capacity is very strong, ensuring reliable water and sanitation services.", "13": "Minor impacts with slight losses in income and assets. Capacity remains high, though with some limitations.", "12": "Minor impacts with partial disruption in water and sanitation services. Capacity is moderate and needs strengthening.", "11": "Minor impacts, but gaps exist in basic water, sanitation, and electricity services. Capacity is low and insufficient for future shocks.", "10": "Minor impacts, but serious deficiencies in health, education, and sanitation services. Capacity is extremely low and highly vulnerable.", "24": "Moderate impacts observed, but losses in income and assets are limited. Capacity is very strong, ensuring reliable water and health services.", "23": "Moderate impacts with partial disruption in water and sanitation services. Capacity is high and supports recovery over time.", "22": "Moderate impacts with noticeable gaps in basic water and sanitation services. Capacity is moderate and requires improvement.", "21": "Moderate impacts affecting income and basic services. Capacity is low, indicating a vulnerable situation.", "20": "Moderate impacts with severe deficiencies in health, education, and sanitation services. Capacity is extremely low, leading to prolonged vulnerability.", "34": "High impacts observed, but recovery is supported by strong assets and health systems. Capacity is very strong, ensuring long-term resilience.", "33": "High impacts with major disruption in water and sanitation systems. Capacity remains high and supports recovery.", "32": "High impacts causing significant losses to assets and basic services. Capacity is moderate and limited in response.", "31": "High impacts with clear gaps in health and sanitation services. Capacity is low and vulnerability is high.", "30": "High impacts with complete absence of basic services (water, sanitation, education). Capacity is extremely low, indicating severe crisis.", "44": "Extreme impacts faced, but recovery is supported by strong sanitation, education, and service systems. Capacity is very strong and resilient.", "43": "Extreme impacts with major losses to assets and basic services. Capacity is high, though recovery remains challenging.", "42": "Severe disruption to daily life and services. Capacity is moderate and limits recovery.", "41": "Extreme impacts with absence of basic water, sanitation, and health services. Capacity is low, limiting recovery potential.", "40": "Extreme impacts fully disrupt daily life. Basic services are absent. Capacity is extremely low, making recovery nearly impossible."};
   var VGROUPS = [[4, [4, 3], "+3 to +4"], [3, [2, 1], "+1 to +2"], [2, [0], "0"], [1, [-1, -2], "\u22121 to \u22122"], [0, [-3, -4], "\u22123 to \u22124"]];
-  /* JMP drinking-water ladder terms; meanings are the PWVA definitions (Guideline C-2.1). Water quality was not tested. */
+  /* Drinking water status: ladder step names as in PWVA (Guideline C-2.1). Water quality was not tested. */
   var LAD = [
     { k: "w_sm", name: "Safely managed", col: "#1f6db3", mean: "improved source on premises, available when needed; quality not tested" },
     { k: "w_basic", name: "Basic", col: "#5ab4e5", mean: "improved source, collection round trip 30 minutes or less" },
@@ -307,35 +307,35 @@
   var modal = function (p) { if (p.w_sm == null) return null; var b = 0; LAD.forEach(function (l, i) { if ((p[l.k] || 0) > (p[LAD[b].k] || 0)) b = i; }); return b; };
   var share = function (a, b) { return b ? 100 * a / b : null; };
   var inv = function (v) { return v == null ? null : Math.max(0, 100 - v); };
-  var pct = function (v) { return v == null ? NA : (Math.round(v * 10) / 10) + "%"; };
+  var pct = function (v) { return v == null ? NA : v > 0 && v < 0.05 ? "<0.1%" : (Math.round(v * 10) / 10) + "%"; };
   function P(k, label, f, note) { return { k: k, label: label, kind: "pct", cut: CUT_PCT, ramp: RED, f: f, note: note }; }
   function S(k, label, key) { return { k: k, label: label, kind: "pct", cut: CUT_PCT, ramp: BLUE, f: function (p) { return p[key]; }, note: "Share of households using this as their main drinking-water source. Blue is a neutral scale." }; }
+  var CCOL = ["#00a135", "#82c341", "#ffbd00", "#f36f1f", "#e20512"];
+  var CNOTE = ["impact well below capacity", "impact below capacity", "impact equal to capacity", "impact above capacity", "impact well above capacity"];
+  function mix(hex, t) { var n = parseInt(hex.slice(1), 16), f = function (c) { return Math.round(255 - (255 - c) * t); }; return "rgb(" + f(n >> 16) + "," + f(n >> 8 & 255) + "," + f(n & 255) + ")"; }
+  function shade(hex, t) { var n = parseInt(hex.slice(1), 16); return "rgb(" + Math.round((n >> 16) * t) + "," + Math.round((n >> 8 & 255) * t) + "," + Math.round((n & 255) * t) + ")"; }
+  function vshare(p, c) { if (!p.vk) return null; var t = p.vk.reduce(function (a, b) { return a + b; }, 0); return share(p.vk[c], t); }
+  function C(c, label) {
+    return { k: "c" + c, g: c === 4 ? "Vulnerability (PWVA)" : undefined, label: label, kind: "pct", cut: c >= 3 ? [0, 2, 5, 10, 25] : CUT_PCT, ramp: [mix(CCOL[c], 0.3), mix(CCOL[c], 0.55), mix(CCOL[c], 0.8), CCOL[c], shade(CCOL[c], 0.62)],
+      f: function (p) { return vshare(p, c); },
+      note: "Share of households whose PWVA score is " + label.replace(/^[^(]*\(|\)$/g, "") + " (" + LVL[c] + ": " + CNOTE[c] + ").",
+      tot: function (t) { var n = t.vk[c], all = t.vk.reduce(function (a, b) { return a + b; }, 0); return "Whole upazila: " + num(n) + " of " + num(all) + " households (" + pct(share(n, all)) + ")"; } };
+  }
   var AREA_OPTS = [
     { k: "off", g: "", label: "Off (facilities only)" },
-    { k: "vs", g: "Vulnerability (PWVA)", label: "Vulnerability score (\u22124 to +4)", kind: "vs", f: function (p) { return p.vs; },
-      note: "PWVA score: average impact score minus average capacity score of the households in each hexagon. Above 0, impact is greater than capacity.",
-      tot: function (t) { return "Whole upazila: " + sgn(t.vs) + " (" + LVL[vclass(t.vs)] + "). Impact " + LVL[t.vi] + " (" + t.vi + "), capacity " + LVL[t.vc] + " (" + t.vc + ")."; } },
-    { k: "vm", label: "Moderate, high or very high (number of households)", kind: "n", cut: CUT_VM, ramp: RED, f: function (p) { return p.vm; },
-      note: "Households whose own PWVA score is 0 or above.",
-      tot: function (t) { return num(t.vm) + " of " + num(t.hh) + " households (" + pct(share(t.vm, t.hh)) + ")"; } },
-    P("vm_pct", "Moderate, high or very high (% of households)", function (p) { return share(p.vm, p.hh); }, "Households whose own PWVA score is 0 or above."),
-    { k: "vh", label: "High or very high (number of households)", kind: "n", cut: CUT_VH, ramp: RED, f: function (p) { return p.vh; },
-      note: "Households whose own PWVA score is +1 or above.", tot: function (t) { return num(t.vh) + " of " + num(t.hh) + " households (" + pct(share(t.vh, t.hh)) + ")"; } },
-    { k: "w_lad", g: "Water", label: "Drinking water ladder (JMP terms)", kind: "lad", f: modal,
-      note: "Colour shows the step that most households in the hexagon are on. Terms follow the JMP ladder; meanings are PWVA's.",
+    C(4, "Very High (+3 to +4)"), C(3, "High (+1 to +2)"), C(2, "Moderate (0)"), C(1, "Low (\u22121 to \u22122)"), C(0, "Very Low (\u22123 to \u22124)"),
+    { k: "w_lad", g: "Water", label: "Drinking water status (%)", kind: "lad", f: modal,
+      note: "Colour shows the step most households in the hexagon are on. Union labels show that step's share of households.",
       tot: function (t) { return "Whole upazila: " + LAD.map(function (l) { return l.name + " " + pct(t[l.k]); }).join(" \u00b7 "); } },
-    P("w_off", "Water not on premises or not always available (%)", function (p) { return inv(p.w_sm); }, "PWVA water ladder: everything except on premises and available. Water quality was not tested."),
-    P("w_low", "Limited, unimproved or surface water (%)", function (p) { return p.w_limited == null ? null : p.w_limited + p.w_unimp + p.w_surface; }, "PWVA water ladder: the three lowest steps."),
     P("crisis_y", "Water shortage last year (%)", function (p) { return p.crisis_y; }, "Households reporting a water shortage in the last year."),
     P("dis_bad", "Water source not usable in disasters (%)", function (p) { return inv(p.dis_ok); }, "Households whose main source cannot be used during a disaster."),
     P("san_bad", "Without basic sanitation (%)", function (p) { return inv(p.san_basic_plus); }, "PWVA sanitation ladder: everything below basic."),
-    P("san_open", "Open defecation (%)", function (p) { return p.san_open; }, "Households that practise open defecation."),
     { k: "pop", g: "People", label: "People (number)", kind: "n", cut: CUT_POP, ramp: BLUE, f: function (p) { return p.pop; }, note: "People in surveyed households. Blue is a neutral scale.",
       tot: function (t) { return num(t.pop) + " people in " + num(t.hh) + " households"; } },
     S("s_ro", "Main source: RO plant (%)", "s_ro"), S("s_rain", "Main source: rainwater (%)", "s_rain"), S("s_tw", "Main source: protected tube well (%)", "s_tw"),
     S("s_piped", "Main source: piped supply (%)", "s_piped"), S("s_pond", "Main source: pond or river (%)", "s_pond")
   ];
-  var GROUPS = { s_ro: "Main drinking-water source", san_bad: "Sanitation" };
+  var GROUPS = { san_bad: "Sanitation", s_ro: "Main drinking-water source", san_bad: "Sanitation" };
   var OPT = {}; AREA_OPTS.forEach(function (o) { OPT[o.k] = o; });
   var SRC = [["s_ro", "RO plant"], ["s_rain", "Rainwater"], ["s_tw", "Protected tube well"], ["s_tw_unprot", "Unprotected tube well"], ["s_piped", "Piped supply"],
              ["s_psf", "Pond sand filter"], ["s_airp", "AIRP"], ["s_pond", "Pond or river"], ["s_other", "Other"]];
@@ -355,7 +355,7 @@
     }
     return out;
   }
-  function fmtVal(o, x) { return x == null ? NA : o.kind === "vs" ? sgn(x) : o.kind === "lad" ? LAD[x].name : o.kind === "pct" ? Math.round(x) + "%" : num(Math.round(x)); }
+  function fmtVal(o, x) { return x == null ? NA : o.kind === "vs" ? sgn(x) : o.kind === "lad" ? LAD[x].name : o.kind === "pct" ? (x > 0 && x < 0.05 ? "<0.1%" : (x > 0 && x < 10 ? (Math.round(x * 10) / 10) : Math.round(x)) + "%") : num(Math.round(x)); }
   function hexStyle(f) {
     var o = curOpt, x = o.f ? o.f(f.properties) : null;
     if (o.kind === "vs" || o.kind === "lad") {
@@ -369,7 +369,7 @@
   function ladderHTML(p) {
     if (p.w_sm == null) return "";
     var bar = '<div class="lbar">' + LAD.map(function (l) { return p[l.k] > 0 ? '<i style="width:' + p[l.k] + "%;background:" + l.col + '"></i>' : ""; }).join("") + "</div>";
-    return "<div class='sub'>Drinking water ladder (JMP terms)</div>" + bar + "<dl>" + LAD.map(function (l) {
+    return "<div class='sub'>Drinking water status</div>" + bar + "<dl>" + LAD.map(function (l) {
       return row('<span class="dot" style="background:' + l.col + '"></span>' + l.name, pct(p[l.k]));
     }).join("") + "</dl>";
   }
@@ -379,7 +379,7 @@
   }
   function restHTML(p) {
     return "<div class='sub'>Other figures</div><dl>" + row("Water shortage last year", pct(p.crisis_y)) + row("Source usable in disasters", pct(p.dis_ok)) +
-      row("Stores water at home", pct(p.store_y)) + row("Sanitation basic or better", pct(p.san_basic_plus)) + row("Open defecation", pct(p.san_open)) + "</dl>";
+      row("Stores water at home", pct(p.store_y)) + row("Sanitation basic or better", pct(p.san_basic_plus)) + "</dl>";
   }
   function ink(hex) { var n = parseInt(hex.slice(1), 16), L = 0.299 * (n >> 16) + 0.587 * (n >> 8 & 255) + 0.114 * (n & 255); return L < 150 ? "#fff" : "#1b1b1b"; }
   function vchip(s) { var c = VCOL[String(s)]; return '<span class="vchip" style="background:' + c + ";color:" + ink(c) + '">' + sgn(s) + "</span>"; }
@@ -389,7 +389,7 @@
     return "<div class='sub'>PWVA vulnerability</div><div class='vhead'>" + vchip(p.vs) + "<b>" + LVL[vclass(p.vs)] + " vulnerability</b></div>" +
       "<div class='vic'>Impact " + LVL[p.vi] + " (" + p.vi + ") \u2212 capacity " + LVL[p.vc] + " (" + p.vc + ")</div>" +
       "<p class='narr'>" + esc(NARR["" + p.vi + p.vc]) + "</p>" +
-      "<dl>" + [4, 3, 2, 1, 0].map(function (c) { return row(LVL[c], num(k[c] || 0) + (tot ? " (" + pct(share(k[c] || 0, tot)) + ")" : "")); }).join("") + "</dl>";
+      "<dl>" + [4, 3, 2, 1, 0].map(function (c) { return row('<span class="dot" style="background:' + CCOL[c] + '"></span>' + LVL[c], (tot ? pct(share(k[c] || 0, tot)) : NA) + " (" + num(k[c] || 0) + ")"); }).join("") + "</dl>";
   }
   function hexHTML(p) {
     return '<div class="pop apop"><h3>Area about 500 m across</h3><dl>' + row("Households", num(p.hh)) + row("People", num(p.pop)) + "</dl>" + vulnHTML(p) +
@@ -437,8 +437,9 @@
   function labelIcon(p) {
     var o = curOpt, v = o.f && o.k !== "off" ? o.f(p) : null;
     var cc = (o.kind === "vs" || o.kind === "lad") && v != null ? catCol(o, v) : null;
+    var txt = v == null ? "" : o.kind === "lad" ? Math.round(p[LAD[v].k]) + "%" : fmtVal(o, v);
     var st = cc ? ' class="cat" style="background:' + cc + ";color:" + ink(cc) + '"' : (o.ramp === BLUE ? ' class="bl"' : "");
-    return L.divIcon({ className: "wgm-ulab", html: "<span>" + esc(p.name) + (v != null ? " <b" + st + ">" + fmtVal(o, v) + "</b>" : "") + "</span>", iconSize: null });
+    return L.divIcon({ className: "wgm-ulab", html: "<span>" + esc(p.name) + (v != null ? " <b" + st + ">" + txt + "</b>" : "") + "</span>", iconSize: null });
   }
   function updateArea() {
     if (!AREAS) return;
@@ -478,7 +479,7 @@
       html += '<option value="' + o.k + '">' + o.label + "</option>";
     });
     sel.innerHTML = html + (grp ? "</optgroup>" : "");
-    sel.value = "vs";
+    sel.value = "c3";
     ["area", "unions", "ulabels", "settle"].forEach(function (id) { document.getElementById(id).addEventListener("change", updateArea); });
     updateArea();
   } else { document.getElementById("areasec").hidden = true; document.getElementById("fc_area").hidden = true; }
